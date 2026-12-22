@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FBISE SSC-I CBT — Teacher Portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: #F1F5F9; color: #0F172A; min-height: 100vh; }
+    .dev-banner {
+      background: #071324; color: #FBBF24; text-align: center;
+      padding: 6px 12px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.6px; border-bottom: 1px solid #1E3A8A;
+    }
+    .top-header {
+      background: #1E3A8A; color: #FFF; padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px;
+    }
+    .top-header h1 { font-size: 18px; letter-spacing: 0.3px; }
+    .container { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: #FFF; border-radius: 12px; padding: 24px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06); margin-bottom: 20px;
+    }
+    h2 { font-size: 20px; color: #0F172A; margin-bottom: 6px; }
+    .sub { font-size: 13px; color: #475569; margin-bottom: 18px; }
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #CBD5E1; border-radius: 8px;
+      font-size: 14px; outline: none; transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #1E3A8A; }
+    .btn {
+      display: inline-block; padding: 10px 18px; border-radius: 8px; border: none;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: #1E3A8A; color: #FFF; width: 100%; }
+    .btn-secondary { background: #E2E8F0; color: #1E293B; }
+    .btn-danger { background: #DC2626; color: #FFF; }
+    .hidden { display: none !important; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab-btn { flex: 1; padding: 10px; border: 1px solid #CBD5E1; background: #F8FAFC; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: #1E3A8A; color: #FFF; border-color: #1E3A8A; }
+    .msg { font-size: 13px; margin-top: 10px; padding: 8px 12px; border-radius: 6px; }
+    .msg-err { background: #FEE2E2; color: #991B1B; }
+    .msg-ok { background: #D1FAE5; color: #065F46; }
+    .status-terminated { background: #FEE2E2; color: #991B1B; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+    .status-ok { background: #D1FAE5; color: #065F46; font-weight: 600; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+    .footer { text-align: center; padding: 18px 12px; font-size: 12px; color: #64748B; margin-top: 24px; border-top: 1px solid #E2E8F0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { border: 1px solid #E2E8F0; padding: 8px 10px; text-align: left; }
+    th { background: #F8FAFC; color: #0F172A; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="dev-banner">Developed by NEXON-(To the future) -By Muhammad Arham Sipra</div>
+  <div class="top-header">
+    <div>
+      <h1>FBISE SSC-I CBT — TEACHER PORTAL</h1>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <button id="btn-logout" class="btn btn-secondary hidden" style="padding:6px 12px; font-size:12px;" onclick="handleLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- TEACHER AUTH SCREEN -->
+    <div id="screen-auth" class="card" style="max-width:460px; margin:20px auto;">
+      <div class="tabs">
+        <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="tab-signup" class="tab-btn" onclick="switchAuthTab('signup')">Create Account</button>
+      </div>
+      <h2 id="auth-title">Teacher Login</h2>
+      <p class="sub" id="auth-sub">Sign in with your teacher username and password.</p>
+      <div id="signup-extra" class="hidden">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="inp-name" placeholder="Enter your full name" />
+        </div>
+        <div class="form-group">
+          <label>Special Code</label>
+          <input type="text" id="inp-special-code" placeholder="Enter 4-digit teacher code" maxlength="4" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="inp-username" placeholder="Enter teacher username" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="inp-password" placeholder="Minimum 6 characters" />
+      </div>
+      <button id="btn-auth-submit" class="btn btn-primary" onclick="submitAuth()">Login to Teacher Panel &rarr;</button>
+      <div id="auth-msg" class="msg hidden"></div>
+    </div>
+
+    <!-- TEACHER DASHBOARD SCREEN -->
+    <div id="screen-teacher" class="card hidden">
+      <h2 id="teacher-welcome">Teacher Portal</h2>
+      <p class="sub">View student results and manage the shared Supabase MCQ question bank.</p>
+      <div class="tabs" style="max-width:520px;">
+        <button id="t-tab-results" class="tab-btn active" onclick="switchTeacherTab('results')">Student Results</button>
+        <button id="t-tab-mcqs" class="tab-btn" onclick="switchTeacherTab('mcqs')">Manage MCQs</button>
+        <button id="t-tab-settings" class="tab-btn" onclick="switchTeacherTab('settings')">Account Settings</button>
+      </div>
+
+      <!-- RESULTS TAB -->
+      <div id="teacher-panel-results">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+          <input type="text" id="t-res-search" placeholder="Search by student name..." style="max-width:220px;" oninput="renderTeacherResultsTable()" />
+          <select id="t-res-filter" style="width:auto;" onchange="renderTeacherResultsTable()">
+            <option value="all">All Subjects</option>
+            <option value="biology">Biology</option>
+            <option value="chemistry">Chemistry</option>
+            <option value="computer">Computer Science</option>
+            <option value="math">Mathematics</option>
+            <option value="physics">Physics</option>
+          </select>
+          <button class="btn btn-primary" style="width:auto;" onclick="loadTeacherResults()">&#8635; Refresh</button>
+          <button class="btn btn-secondary" style="width:auto;" onclick="exportResultsCSV()">&#8681; Export CSV</button>
+        </div>
+        <div id="teacher-results-wrap" style="overflow-x:auto;">
+          <p style="font-size:13px; color:#64748B;">Click Refresh to load student submissions.</p>
+        </div>
+      </div>
+
+      <!-- MANAGE MCQs TAB -->
+      <div id="teacher-panel-mcqs" class="hidden">
+        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px; margin-bottom:18px;">
+          <h3 id="mcq-form-title" style="font-size:16px; color:#1E3A8A; margin-bottom:12px;">Add New MCQ (Supabase Cloud)</h3>
+          <div class="form-group">
+            <label>Subject</label>
+            <select id="mcq-subject">
+              <option value="biology">Biology (SSC-I)</option>
+              <option value="chemistry">Chemistry (SSC-I)</option>
+              <option value="computer">Computer Science (SSC-I)</option>
+              <option value="math">Mathematics (SSC-I)</option>
+              <option value="physics">Physics (SSC-I)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Scenario / Stimulus (optional — leave blank for straight MCQ)</label>
+            <textarea id="mcq-stimulus" rows="2" placeholder="Optional scenario text for scenario-based MCQs"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Question Text</label>
+            <input type="text" id="mcq-text" placeholder="Enter the MCQ question" />
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px;">
+            <div class="form-group"><label>Option A</label><input type="text" id="mcq-opt-0" placeholder="Option A" /></div>
+            <div class="form-group"><label>Option B</label><input type="text" id="mcq-opt-1" placeholder="Option B" /></div>
+            <div class="form-group"><label>Option C</label><input type="text" id="mcq-opt-2" placeholder="Option C" /></div>
+            <div class="form-group"><label>Option D</label><input type="text" id="mcq-opt-3" placeholder="Option D" /></div>
+          </div>
+          <div class="form-group" style="max-width:220px;">
+            <label>Correct Option</label>
+            <select id="mcq-correct">
+              <option value="0">Option A</option>
+              <option value="1">Option B</option>
+              <option value="2">Option C</option>
+              <option value="3">Option D</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button id="btn-save-mcq" class="btn btn-primary" style="width:auto;" onclick="saveTeacherMcq()">+ Save MCQ to Cloud</button>
+            <button id="btn-cancel-edit-mcq" class="btn btn-secondary hidden" style="width:auto;" onclick="cancelEditMcq()">Cancel Edit</button>
+          </div>
+          <div id="mcq-msg" class="msg hidden"></div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h3 style="font-size:16px; color:#0F172A;">Cloud Questions</h3>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="mcq-filter-subject" style="width:auto;" onchange="loadTeacherMcqs()">
+              <option value="all">All Subjects</option>
+              <option value="biology">Biology</option>
+              <option value="chemistry">Chemistry</option>
+              <option value="computer">Computer Science</option>
+              <option value="math">Mathematics</option>
+              <option value="physics">Physics</option>
+            </select>
+            <button class="btn btn-secondary" onclick="loadTeacherMcqs()">&#8635; Refresh</button>
+          </div>
+        </div>
+        <div id="teacher-mcqs-wrap" style="overflow-x:auto;">
+          <p style="font-size:13px; color:#64748B;">Loading questions...</p>
+        </div>
+      </div>
+
+      <!-- ACCOUNT SETTINGS TAB -->
+      <div id="teacher-panel-settings" class="hidden">
+        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:16px; max-width:460px;">
+          <h3 style="font-size:16px; color:#1E3A8A; margin-bottom:10px;">Change Teacher Credentials</h3>
+          <p style="font-size:12px; color:#64748B; margin-bottom:14px;">Special Code is required to update your username, name, or password.</p>
+          <div class="form-group">
+            <label>Special Code</label>
+            <input type="text" id="t-cred-code" placeholder="Enter 4-digit teacher code" maxlength="4" />
+          </div>
+          <div class="form-group">
+            <label>Full Name (optional)</label>
+            <input type="text" id="t-cred-name" placeholder="New display name" />
+          </div>
+          <div class="form-group">
+            <label>New Username (optional)</label>
+            <input type="text" id="t-cred-username" placeholder="Leave blank to keep current" />
+          </div>
+          <div class="form-group">
+            <label>New Password (optional, min 6 chars)</label>
+            <input type="password" id="t-cred-password" placeholder="Leave blank to keep current" />
+          </div>
+          <button class="btn btn-primary" style="width:auto;" onclick="updateTeacherCredentials()">Save Changes</button>
+          <div id="t-cred-msg" class="msg hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="footer">FBISE SSC-I CBT Teacher Portal &mdash; v3.0</footer>
+
+  <script>
+    const SUPABASE_URL = "https://rjnarbbxnxovhypcitxp.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_vnRIANCGTvxXVlu8R0FJbg_dtRq_50j";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const TEACHER_SPECIAL_CODE = "1849";
+    const TEACHER_ROLES = ["teacher", "school_admin", "exam_admin", "super_admin"];
+
+    let authMode = "login";
+    let currentUser = null;
+    let allTeacherResults = [];
+    let cachedMcqs = [];
+    let editingMcqId = null;
+
+    function showScreen(id) {
+      ["screen-auth", "screen-teacher"].forEach(s => {
+        document.getElementById(s).classList.toggle("hidden", s !== id);
+      });
+    }
+
+    function showMsg(text, isErr) {
+      const el = document.getElementById("auth-msg");
+      el.textContent = text;
+      el.className = "msg " + (isErr ? "msg-err" : "msg-ok");
+    }
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById("tab-login").classList.toggle("active", mode === "login");
+      document.getElementById("tab-signup").classList.toggle("active", mode === "signup");
+      document.getElementById("signup-extra").classList.toggle("hidden", mode !== "signup");
+      document.getElementById("auth-title").textContent = mode === "login" ? "Teacher Login" : "Create Teacher Account";
+      document.getElementById("auth-sub").textContent = mode === "login"
+        ? "Sign in with your teacher username and password."
+        : "Create a teacher account using a username and password.";
+      document.getElementById("btn-auth-submit").textContent = mode === "login" ? "Login to Teacher Panel →" : "Create Teacher Account →";
+      document.getElementById("auth-msg").classList.add("hidden");
+    }
+
+    function usernameToEmail(username) {
+      const clean = username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+      if (!clean) return null;
+      return clean + "@nexoncbt.com";
+    }
+
+    async function submitAuth() {
+      const username = document.getElementById("inp-username").value.trim();
+      const password = document.getElementById("inp-password").value;
+      if (!username || !password) return showMsg("Please enter username and password.", true);
+      if (password.length < 6) return showMsg("Password must be at least 6 characters.", true);
+
+      const authEmail = usernameToEmail(username);
+      if (!authEmail) return showMsg("Username can only contain letters, numbers, dots, underscores, or hyphens.", true);
+
+      if (authMode === "signup") {
+        const specialCode = document.getElementById("inp-special-code").value.trim();
+        if (specialCode !== TEACHER_SPECIAL_CODE) {
+          return showMsg("Invalid Special Code for Teacher account.", true);
+        }
+        const fullName = document.getElementById("inp-name").value.trim() || username;
+        const { data, error } = await sb.auth.signUp({
+          email: authEmail,
+          password,
+          options: { data: { full_name: fullName, role: "teacher" } }
+        });
+        if (error) return showMsg(error.message, true);
+        if (data.user) {
+          await sb.from("profiles").upsert({
+            id: data.user.id,
+            full_name: fullName,
+            role: "teacher"
+          });
+        }
+        if (data.session) {
+          currentUser = data.user;
+          enterTeacherApp();
+        } else {
+          showMsg("Teacher account created! You can now sign in.", false);
+        }
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email: authEmail, password });
+        if (error) return showMsg("Invalid username or password.", true);
+        currentUser = data.user;
+        enterTeacherApp();
+      }
+    }
+
+    async function handleLogout() {
+      await sb.auth.signOut();
+      currentUser = null;
+      document.getElementById("btn-logout").classList.add("hidden");
+      showScreen("screen-auth");
+    }
+
+    async function enterTeacherApp() {
+      const { data: profile } = await sb.from("profiles").select("role, full_name").eq("id", currentUser.id).single();
+      if (!profile || !TEACHER_ROLES.includes(profile.role)) {
+        await sb.auth.signOut();
+        currentUser = null;
+        document.getElementById("btn-logout").classList.add("hidden");
+        showMsg("This account is not authorized as a Teacher/Admin. Please use student.html.", true);
+        return;
+      }
+      document.getElementById("btn-logout").classList.remove("hidden");
+      document.getElementById("teacher-welcome").textContent = "Teacher Portal — " + (profile.full_name || currentUser.email);
+      showScreen("screen-teacher");
+      loadTeacherResults();
+    }
+
+    function switchTeacherTab(tab) {
+      document.getElementById("t-tab-results").classList.toggle("active", tab === "results");
+      document.getElementById("t-tab-mcqs").classList.toggle("active", tab === "mcqs");
+      document.getElementById("t-tab-settings").classList.toggle("active", tab === "settings");
+      document.getElementById("teacher-panel-results").classList.toggle("hidden", tab !== "results");
+      document.getElementById("teacher-panel-mcqs").classList.toggle("hidden", tab !== "mcqs");
+      document.getElementById("teacher-panel-settings").classList.toggle("hidden", tab !== "settings");
+      if (tab === "mcqs") loadTeacherMcqs();
+      else if (tab === "results") loadTeacherResults();
+    }
+
+    async function updateTeacherCredentials() {
+      const code = document.getElementById("t-cred-code").value.trim();
+      const newName = document.getElementById("t-cred-name").value.trim();
+      const newUsername = document.getElementById("t-cred-username").value.trim();
+      const newPassword = document.getElementById("t-cred-password").value;
+      const msgEl = document.getElementById("t-cred-msg");
+
+      const showCredMsg = (text, isErr) => {
+        msgEl.textContent = text;
+        msgEl.className = "msg " + (isErr ? "msg-err" : "msg-ok");
+      };
+
+      if (code !== TEACHER_SPECIAL_CODE) return showCredMsg("Invalid Special Code for Teacher.", true);
+      if (!newName && !newUsername && !newPassword) return showCredMsg("Enter at least one field to update.", true);
+      if (newPassword && newPassword.length < 6) return showCredMsg("New password must be at least 6 characters.", true);
+
+      const authUpdates = {};
+      if (newUsername) {
+        const authEmail = usernameToEmail(newUsername);
+        if (!authEmail) return showCredMsg("Username can only contain letters, numbers, dots, underscores, or hyphens.", true);
+        authUpdates.email = authEmail;
+      }
+      if (newPassword) authUpdates.password = newPassword;
+      if (newName) authUpdates.data = { full_name: newName };
+
+      if (Object.keys(authUpdates).length > 0) {
+        const { error } = await sb.auth.updateUser(authUpdates);
+        if (error) return showCredMsg("Error updating credentials: " + error.message, true);
+      }
+      if (newName && currentUser) {
+        const { error: profErr } = await sb.from("profiles").update({ full_name: newName }).eq("id", currentUser.id);
+        if (profErr) return showCredMsg("Error updating profile name: " + profErr.message, true);
+        document.getElementById("teacher-welcome").textContent = "Teacher Portal — " + newName;
+      }
+
+      ["t-cred-code", "t-cred-name", "t-cred-username", "t-cred-password"].forEach(id => document.getElementById(id).value = "");
+      showCredMsg("Credentials updated successfully!", false);
+    }
+
+    async function loadTeacherResults() {
+      const wrap = document.getElementById("teacher-results-wrap");
+      wrap.innerHTML = "<p style='font-size:13px; color:#64748B;'>Loading results...</p>";
+      let { data, error } = await sb.from("results")
+        .select("id, subject_key, correct, wrong, unattempted, obtained_marks, max_marks, percentage, violations, is_terminated, created_at, profiles(full_name)")
+        .order("created_at", { ascending: false });
+      if (error && (error.message.includes("violations") || error.message.includes("is_terminated"))) {
+        const fallback = await sb.from("results")
+          .select("id, subject_key, correct, wrong, unattempted, obtained_marks, max_marks, percentage, created_at, profiles(full_name)")
+          .order("created_at", { ascending: false });
+        data = fallback.data;
+        error = fallback.error;
+      }
+      if (error) {
+        wrap.innerHTML = "<p class='msg msg-err'>Error loading results: " + error.message + "</p>";
+        return;
+      }
+      allTeacherResults = data || [];
+      renderTeacherResultsTable();
+    }
+
+    function getFilteredTeacherResults() {
+      const q = (document.getElementById("t-res-search").value || "").trim().toLowerCase();
+      const sub = document.getElementById("t-res-filter").value;
+      return allTeacherResults.filter(r => {
+        const name = ((r.profiles && r.profiles.full_name) || "Student").toLowerCase();
+        return (!q || name.includes(q)) && (sub === "all" || r.subject_key === sub);
+      });
+    }
+
+    function renderTeacherResultsTable() {
+      const wrap = document.getElementById("teacher-results-wrap");
+      const filtered = getFilteredTeacherResults();
+      if (!filtered.length) {
+        wrap.innerHTML = "<p style='font-size:13px; color:#64748B;'>No matching student results found.</p>";
+        return;
+      }
+      let rows = filtered.map(r => {
+        const name = (r.profiles && r.profiles.full_name) || "Student";
+        const dt = new Date(r.created_at).toLocaleString();
+        const vCount = r.violations ?? 0;
+        const statusHtml = r.is_terminated ? `<span class="status-terminated">TERMINATED</span>` : `<span class="status-ok">OK</span>`;
+        return `<tr><td>${dt}</td><td>${name}</td><td>${r.subject_key.toUpperCase()}</td><td>${r.correct}/${r.wrong}/${r.unattempted}</td><td>${r.obtained_marks} / ${r.max_marks}</td><td>${r.percentage}%</td><td>${vCount} / 3</td><td>${statusHtml}</td><td><button class="btn btn-danger" style="padding:4px 10px; font-size:12px;" onclick="deleteStudentResult('${r.id}')">Delete</button></td></tr>`;
+      }).join("");
+      wrap.innerHTML = `<table><thead><tr><th>Date</th><th>Name</th><th>Subject</th><th>C / W / U</th><th>Marks</th><th>%</th><th>Warnings</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function exportResultsCSV() {
+      const filtered = getFilteredTeacherResults();
+      if (!filtered.length) return alert("No results to export.");
+      const header = ["Date", "Name", "Subject", "Correct", "Wrong", "Unattempted", "Obtained Marks", "Max Marks", "Percentage", "Warnings", "Status"];
+      const lines = [header.join(",")];
+      filtered.forEach(r => {
+        const dt = new Date(r.created_at).toLocaleString().replace(/,/g, "");
+        const name = ((r.profiles && r.profiles.full_name) || "Student").replace(/,/g, " ");
+        const vCount = r.violations ?? 0;
+        const st = r.is_terminated ? "TERMINATED" : "OK";
+        lines.push([dt, name, r.subject_key.toUpperCase(), r.correct, r.wrong, r.unattempted, r.obtained_marks, r.max_marks, r.percentage + "%", vCount, st].join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "student_results.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function deleteStudentResult(id) {
+      if (!confirm("Delete this student result permanently?")) return;
+      const { error } = await sb.from("results").delete().eq("id", id);
+      if (error) return alert("Error deleting result: " + error.message);
+      loadTeacherResults();
+    }
+
+    function showMcqMsg(text, isErr) {
+      const el = document.getElementById("mcq-msg");
+      el.textContent = text;
+      el.className = "msg " + (isErr ? "msg-err" : "msg-ok");
+    }
+
+    function cancelEditMcq() {
+      editingMcqId = null;
+      document.getElementById("mcq-form-title").textContent = "Add New MCQ (Supabase Cloud)";
+      document.getElementById("btn-save-mcq").textContent = "+ Save MCQ to Cloud";
+      document.getElementById("btn-cancel-edit-mcq").classList.add("hidden");
+      document.getElementById("mcq-stimulus").value = "";
+      document.getElementById("mcq-text").value = "";
+      [0, 1, 2, 3].forEach(i => document.getElementById("mcq-opt-" + i).value = "");
+      document.getElementById("mcq-correct").value = "0";
+      document.getElementById("mcq-msg").classList.add("hidden");
+    }
+
+    function editTeacherMcq(id) {
+      const target = cachedMcqs.find(q => String(q.id) === String(id));
+      if (!target) return alert("Could not find MCQ to edit.");
+      editingMcqId = id;
+      document.getElementById("mcq-form-title").textContent = "Edit Cloud MCQ (" + target.subject_key.toUpperCase() + ")";
+      document.getElementById("btn-save-mcq").textContent = "Update MCQ";
+      document.getElementById("btn-cancel-edit-mcq").classList.remove("hidden");
+      document.getElementById("mcq-subject").value = target.subject_key;
+      document.getElementById("mcq-stimulus").value = target.stimulus || "";
+      document.getElementById("mcq-text").value = target.question_text || "";
+      const opts = target.options || ["", "", "", ""];
+      [0, 1, 2, 3].forEach(i => document.getElementById("mcq-opt-" + i).value = opts[i] || "");
+      document.getElementById("mcq-correct").value = String(target.correct_option_index ?? 0);
+      document.getElementById("teacher-panel-mcqs").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function saveTeacherMcq() {
+      const subject_key = document.getElementById("mcq-subject").value;
+      const stimulus = document.getElementById("mcq-stimulus").value.trim() || null;
+      const question_text = document.getElementById("mcq-text").value.trim();
+      const options = [0, 1, 2, 3].map(i => document.getElementById("mcq-opt-" + i).value.trim());
+      const correct_option_index = parseInt(document.getElementById("mcq-correct").value, 10);
+
+      if (!question_text || options.some(o => !o)) {
+        return showMcqMsg("Please fill in the question and all 4 options.", true);
+      }
+
+      if (editingMcqId) {
+        const { error } = await sb.from("questions")
+          .update({ subject_key, stimulus, question_text, options, correct_option_index })
+          .eq("id", editingMcqId);
+        if (error) return showMcqMsg("Error updating MCQ: " + error.message, true);
+        cancelEditMcq();
+        showMcqMsg("Cloud MCQ updated successfully!", false);
+      } else {
+        const { error } = await sb.from("questions")
+          .insert({ subject_key, stimulus, question_text, options, correct_option_index });
+        if (error) return showMcqMsg("Error saving MCQ: " + error.message, true);
+        document.getElementById("mcq-stimulus").value = "";
+        document.getElementById("mcq-text").value = "";
+        [0, 1, 2, 3].forEach(i => document.getElementById("mcq-opt-" + i).value = "");
+        showMcqMsg("MCQ saved to Supabase Cloud!", false);
+      }
+      loadTeacherMcqs();
+    }
+
+    async function loadTeacherMcqs() {
+      const wrap = document.getElementById("teacher-mcqs-wrap");
+      const filter = document.getElementById("mcq-filter-subject").value;
+      wrap.innerHTML = "<p style='font-size:13px; color:#64748B;'>Loading questions from Supabase...</p>";
+
+      let query = sb.from("questions")
+        .select("id, subject_key, stimulus, question_text, options, correct_option_index")
+        .is("school_id", null)
+        .order("subject_key", { ascending: true });
+      if (filter !== "all") query = query.eq("subject_key", filter);
+
+      const { data, error } = await query;
+      if (error) {
+        wrap.innerHTML = "<p class='msg msg-err'>Error loading MCQs: " + error.message + "</p>";
+        return;
+      }
+      cachedMcqs = data || [];
+      if (!cachedMcqs.length) {
+        wrap.innerHTML = "<p style='font-size:13px; color:#64748B;'>No questions found in Supabase for this subject.</p>";
+        return;
+      }
+
+      const letters = ["A", "B", "C", "D"];
+      let rows = cachedMcqs.map(q => {
+        const ans = letters[q.correct_option_index] || "?";
+        const scenTag = q.stimulus ? `<br><span style="background:#FEF3C7;color:#92400E;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700;">SCENARIO</span>` : "";
+        return `<tr>
+          <td>${q.subject_key.toUpperCase()}${scenTag}</td>
+          <td>${q.question_text}</td>
+          <td><strong>${ans}</strong></td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-secondary" style="padding:4px 8px; font-size:12px; margin-right:4px;" onclick="editTeacherMcq('${q.id}')">Edit</button>
+            <button class="btn btn-danger" style="padding:4px 8px; font-size:12px;" onclick="deleteTeacherMcq('${q.id}')">Delete</button>
+          </td>
+        </tr>`;
+      }).join("");
+      wrap.innerHTML = `<p style="font-size:12px;color:#475569;margin-bottom:6px;">Showing <strong>${cachedMcqs.length}</strong> cloud question(s).</p><table><thead><tr><th>Subject</th><th>Question</th><th>Ans</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    async function deleteTeacherMcq(id) {
+      if (!confirm("Delete this MCQ from Supabase permanently?")) return;
+      const { error } = await sb.from("questions").delete().eq("id", id);
+      if (error) return alert("Error deleting MCQ: " + error.message);
+      loadTeacherMcqs();
+    }
+
+    (async () => {
+      const { data } = await sb.auth.getSession();
+      if (data && data.session) {
+        currentUser = data.session.user;
+        enterTeacherApp();
+      }
+    })();
+  </script>
+</body>
+</html>
